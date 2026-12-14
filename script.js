@@ -122,7 +122,7 @@ document.querySelectorAll(".shape").forEach(s =>
 // A shape shrinks / rotates when hovered, which can pull it out from under a
 // pointer resting near its edge and make it flicker. So the shape stays "hot"
 // while the pointer is inside its box + a few px of padding, whatever it morphs into.
-if (canHover.matches) {
+{
   const heroEl = $("hero"), shapes = [...document.querySelectorAll(".shape")];
   const PAD = 8;
   let px = null, py = null;
@@ -216,7 +216,7 @@ function cursorFrame(now) {
   ring.style.translate = `${rx}px ${ry}px`;
   requestAnimationFrame(cursorFrame);
 }
-if (canHover.matches) requestAnimationFrame(cursorFrame);
+requestAnimationFrame(cursorFrame);
 
 function updateCursorState(target) {
   const zone = target && target.closest && target.closest("[data-cursor-zone]");
@@ -277,25 +277,57 @@ $("letsTalk").href = "#contact";
 $("creditName").textContent = NAME_LINE_1 + NAME_LINE_2;
 
 /* =========================================================
-   CONTACT FORM: validates, posts to FormSubmit (-> your inbox), shows loading / success / error
+   CONTACT FORM: checks the email, then sends through Web3Forms (-> your inbox)
    ========================================================= */
 (function () {
+  const WEB3FORMS_KEY = "782e67d5-6726-4172-a2b7-a9c4af16a7c8";
+
   const form = $("contactForm"), note = $("contactNote"), btn = $("contactSubmit");
   const label = btn.querySelector(".btn-label");
   const IDLE_LABEL = label.textContent;
-  const ENDPOINT = "https://formsubmit.co/ajax/" + CONTACT_EMAIL;
+  const emailField = form.elements.email;
 
-  // keep the no-JS fallback (form action + mailto link) in sync with CONTACT_EMAIL
-  form.action = "https://formsubmit.co/" + CONTACT_EMAIL;
   const mailLink = document.querySelector(".contact-email");
   if (mailLink) { mailLink.href = "mailto:" + CONTACT_EMAIL; mailLink.firstChild.textContent = CONTACT_EMAIL + " "; }
 
   const RULES = {
     name:    v => v.length < 2 ? "Please enter your name." : "",
     email:   v => !v ? "Please enter your email address."
-                : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "That email address doesn't look right." : "",
+                : !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(v) ? "That email address doesn't look right." : "",
     message: v => v.length < 10 ? "Please write a little more (at least 10 characters)." : "",
   };
+
+  // common spelling mistakes
+  const TYPOS = {
+    "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gamil.com": "gmail.com", "gmail.co": "gmail.com",
+    "gmail.con": "gmail.com", "yaho.com": "yahoo.com", "yahoo.con": "yahoo.com",
+    "hotmial.com": "hotmail.com", "hotmail.con": "hotmail.com", "outlok.com": "outlook.com",
+  };
+
+  // does the part after @ exist and accept email? (asks Google's public DNS)
+  const checked = {};
+  async function domainProblem(email) {
+    const [user, rawDomain] = email.split("@");
+    const domain = rawDomain.toLowerCase();
+    if (TYPOS[domain]) return "Did you mean " + user + "@" + TYPOS[domain] + "?";
+    if (domain in checked) return checked[domain];
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const res = await fetch("https://dns.google/resolve?type=MX&name=" + encodeURIComponent(domain), { signal: ctrl.signal });
+      const dns = await res.json();
+      let problem = "";
+      if (dns.Status === 3) problem = "The domain \"" + domain + "\" doesn't exist.";
+      else if (dns.Status === 0 && !(dns.Answer || []).some(a => a.type === 15 && !a.data.endsWith(" .")))
+        problem = "\"" + domain + "\" can't receive email.";
+      return (checked[domain] = problem);
+    } catch (_) {
+      return "";   // check unavailable: don't block a real visitor
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const errEl = f => $(f.id + "Err");
   function setError(field, msg) {
     errEl(field).textContent = msg;
@@ -317,20 +349,25 @@ $("creditName").textContent = NAME_LINE_1 + NAME_LINE_2;
     label.textContent = on ? "Sending..." : IDLE_LABEL;
   }
 
-  // clear a field's error as soon as the visitor starts fixing it
   ["name", "email", "message"].forEach(k => {
     const f = form.elements[k];
     f.addEventListener("input", () => { if (f.getAttribute("aria-invalid") === "true") setError(f, ""); });
-    f.addEventListener("blur", () => { if (f.value.trim()) setError(f, RULES[k](f.value.trim())); });
+    f.addEventListener("blur", async () => {
+      const value = f.value.trim();
+      if (!value) return;
+      let msg = RULES[k](value);
+      if (!msg && k === "email") msg = await domainProblem(value);
+      if (f.value.trim() === value) setError(f, msg);   // ignore if they've typed more since
+    });
   });
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    if (btn.disabled) return;                       // already sending
+    if (btn.disabled) return;
 
     const data = {
       name: form.elements.name.value.trim(),
-      email: form.elements.email.value.trim(),
+      email: emailField.value.trim(),
       message: form.elements.message.value.trim(),
     };
     let firstBad = null;
@@ -341,28 +378,37 @@ $("creditName").textContent = NAME_LINE_1 + NAME_LINE_2;
     }
     if (firstBad) { setNote("Please fix the highlighted fields.", "error"); firstBad.focus(); return; }
 
-    // spam trap filled in => a bot. Pretend it worked, send nothing.
+    // spam trap filled in => a bot
     if (form.elements._honey.value) { form.reset(); setNote("Thanks! Your message has been sent.", "success"); return; }
-
     if (navigator.onLine === false) { setNote("You seem to be offline. Check your connection and try again.", "error"); return; }
 
     setLoading(true);
+    setNote("Checking your email...", "");
+    const problem = await domainProblem(data.email);
+    if (problem) {
+      setLoading(false);
+      setError(emailField, problem);
+      setNote("Please fix the highlighted fields.", "error");
+      emailField.focus();
+      return;
+    }
+
     setNote("Sending your message...", "");
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
-      const res = await fetch(ENDPOINT, {
+      const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: "Portfolio enquiry from " + data.name,
           name: data.name, email: data.email, message: data.message,
-          _subject: "Portfolio enquiry from " + data.name,
-          _template: "table", _captcha: "false",
         }),
         signal: ctrl.signal,
       });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok || String(out.success) !== "true") throw new Error(out.message || ("HTTP " + res.status));
+      if (!res.ok || !out.success) throw new Error((out.body && out.body.message) || out.message || ("HTTP " + res.status));
       form.reset();
       setNote("Thanks " + data.name.split(" ")[0] + "! Your message has been sent. I'll get back to you soon.", "success");
     } catch (err) {
