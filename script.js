@@ -7,8 +7,7 @@ const TAGLINE      = "Curious by nature. <b>Developer by choice.</b> Builder by 
 
 // About Me: the word after "I design and develop ___" decodes into the next one
 const SCRAMBLE_PHRASES = ["Mobile Apps", "Websites", "Things", "Webapps", "UI/UX"];
-const ABOUT_TEXT = "I've been building websites for two years, and lately I've been learning Android development and cybersecurity.";
-
+const ABOUT_TEXT = "I've been building websites for two years. I also build Android apps, and I'm passionate about cybersecurity.";
 // My Expertise cards. icon = code | monitor | phone | shield. chips are small tags, badge is the pill top-right.
 const EXPERTISE = [
   { icon: "code",    title: "Software Development", badge: "",
@@ -17,12 +16,12 @@ const EXPERTISE = [
   { icon: "monitor", title: "Frontend Development", badge: "2 years",
     text: "Building responsive, good-looking interfaces and the little interactions that make a page feel alive.",
     chips: ["HTML", "CSS", "JavaScript"] },
-  { icon: "phone",   title: "Android Development", badge: "Learning",
-    text: "Studying how to build Android apps. Still early, but it is what I am working on right now.",
-    chips: [] },
-  { icon: "shield",  title: "Cybersecurity", badge: "Learning",
-    text: "Getting started with how systems get attacked, so the things I build are harder to break.",
-    chips: [] },
+   { icon: "phone",   title: "Android Development", badge: "",
+    text: "Building Android apps with Kotlin and XML in Android Studio, turning ideas into clean, working screens.",
+    chips: ["Kotlin", "XML", "Android Studio"] },
+  { icon: "shield",  title: "Cybersecurity", badge: "",
+    text: "Security is something I'm passionate about. I love digging into how systems get attacked, so what I build is harder to break.",
+    chips: ["Web Security", "Secure Coding"] },
 ];
 
 // navbar menu links (ref = the id of the section to scroll to)
@@ -427,7 +426,7 @@ const EXP_ICONS = {
   shield:  '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
 };
 
-const STAGE = { phone: ["Still early", 32], shield: ["Getting started", 18] };
+const STAGE = {};
 $("expGrid").innerHTML = EXPERTISE.map((c, i) => `
   <article class="exp-card reveal-up" style="--d:${(i % 2) * 0.12}s">
     <span class="exp-num" aria-hidden="true">0${i + 1}</span>
