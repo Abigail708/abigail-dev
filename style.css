@@ -870,17 +870,16 @@ body.open.menu-open { overflow: hidden; }
   background: radial-gradient(closest-side, rgba(95,184,176,.22), transparent);
   transition: transform .4s ease, filter .4s ease;
 }
-.name .line span { pointer-events: auto; }
-.name .line { transition: filter .3s ease; }
+
 .name .line:nth-child(2) { font-size: .46em; line-height: 1.4; }
 #n2 { font-family: 'JetBrains Mono', monospace; font-weight: 800; color: #fff; }
 #n2::after {
   content: ""; display: inline-block; width: .5em; height: .85em; margin-left: .1em;
   vertical-align: -.08em; background: var(--teal); animation: blink 1s steps(1) infinite;
 }
-.name .line:hover, .name .line:active { filter: drop-shadow(0 0 18px rgba(95,184,176,.75)); }
-.name:has(span span:hover)::before, .name:has(span span:active)::before { transform: scale(1.15); filter: brightness(1.7); }
-#n2:hover, #n2:active { color: var(--teal); }
+name .line:hover, .name .line:active { filter: drop-shadow(0 0 18px rgba(95,184,176,.75)); }
+.name:has(span span:hover)::before, .name:has(span span:active)::before { transform: scale(1.15); filter: brightness(0.9); }
+#n2:hover, #n2:active { color: var(--teal); }.
 
 /* pill label */
 .pill {
