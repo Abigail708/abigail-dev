@@ -2,7 +2,7 @@
 const INTRO_LINE_1 = "Building things that";
 const INTRO_LINE_2 = "feel human.";
 const NAME_LINE_1  = "Abigail";
-const NAME_LINE_2  = "Dev";
+const NAME_LINE_2  = ".dev";
 const TAGLINE      = "Curious by nature. <b>Developer by choice.</b> Builder by instinct.";
 
 // About Me: the word after "I design and develop ___" decodes into the next one
@@ -275,7 +275,7 @@ $("profiles").innerHTML = SOCIAL_LINKS.map(({ name, url }) => {
 
 // The footer CTA now leads to the dedicated contact section.
 $("letsTalk").href = "#contact";
-$("creditName").textContent = NAME_LINE_1 + " " + NAME_LINE_2;
+$("creditName").textContent = NAME_LINE_1 + NAME_LINE_2;
 
 /* =========================================================
    CONTACT FORM: validates, posts to FormSubmit (-> your inbox), shows loading / success / error
@@ -426,16 +426,24 @@ const EXP_ICONS = {
   phone:   '<rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line>',
   shield:  '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
 };
+
+const STAGE = { phone: ["Still early", 32], shield: ["Getting started", 18] };
 $("expGrid").innerHTML = EXPERTISE.map((c, i) => `
   <article class="exp-card reveal-up" style="--d:${(i % 2) * 0.12}s">
+    <span class="exp-num" aria-hidden="true">0${i + 1}</span>
     <div class="exp-head">
       <div class="exp-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${EXP_ICONS[c.icon] || ""}</svg></div>
-      ${c.badge ? `<span class="exp-badge">${c.badge}</span>` : ""}
+      ${c.badge && !STAGE[c.icon] ? `<span class="exp-badge">${c.badge}</span>` : ""}
     </div>
     <h3>${c.title}</h3>
     <p>${c.text}</p>
     ${c.chips.length ? `<ul class="chips">${c.chips.map(t => `<li class="chip">${t}</li>`).join("")}</ul>` : ""}
+    ${STAGE[c.icon] ? `<div class="stage"><b>LEARNING</b><span>${STAGE[c.icon][0]}</span></div>
+    <div class="bar"><i style="width:${STAGE[c.icon][1]}%"></i></div>` : ""}
   </article>`).join("");
+
+// lets :active (tap) effects work on iPhone
+document.addEventListener("touchstart", () => {}, { passive: true });
 
 // fade-up when scrolled into view (once)
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
